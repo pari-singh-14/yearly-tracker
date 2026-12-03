@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Yearly">
+    <title>Yearly — Personal Stat Tracker</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'ios': '0 4px 20px -2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04)',
+                        'ios-dark': '0 4px 24px -2px rgba(0, 0, 0, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Prevent double-tap zoom and highlight flash on iOS */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button, a, .touch-btn {
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Smooth pop animation for count updates */
+        @keyframes popScale {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pop {
+            animation: popScale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Bottom sheet slide-up animation */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .animate-sheet {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+
+        /* Safe area padding for iPhone notch/home bar */
+        .pb-safe {
+            padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+    <!-- Sticky Glassmorphic Header -->
+    <header class="sticky top-0 z-30 bg-[#F2F2F7]/85 dark:bg-[#000000]/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80 transition-colors duration-200">
+        <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+            <!-- Brand & Year Selector -->
+            <div class="flex items-center gap-3">
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Yearly</h1>
+                
+                <!-- Year Stepper Pill -->
+                <div class="flex items-center bg-white dark:bg-[#1C1C1E] rounded-full px-1.5 py-1 shadow-sm border border-slate-200/80 dark:border-slate-800">
+                    <button id="prevYearBtn" aria-label="Previous Year" class="w-7 h-7 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <span id="currentYearLabel" class="px-2 text-sm font-bold tabular-nums text-slate-800 dark:text-slate-200">2026</span>
+                    <button id="nextYearBtn" aria-label="Next Year" class="w-7 h-7 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Buttons: Theme Toggle & Export -->
+            <div class="flex items-center gap-2">
+                <button id="themeToggleBtn" aria-label="Toggle Dark Mode" class="w-10 h-10 flex items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 shadow-sm border border-slate-200/80 dark:border-slate-800 active:scale-90 transition">
+                    <!-- Sun Icon (shown in dark mode) -->
+                    <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    <!-- Moon Icon (shown in light mode) -->
+                    <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                </button>
+
+                <button id="exportJsonBtn" aria-label="Export JSON Backup" title="Export JSON Backup" class="w-10 h-10 flex items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 shadow-sm border border-slate-200/80 dark:border-slate-800 active:scale-90 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-lg mx-auto px-4 pt-5 pb-28">
+        <!-- Quick Summary Strip -->
+        <div class="flex items-center justify-between mb-4 px-1">
+            <div>
+                <p id="todayDateLabel" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"></p>
+                <p id="syncStatusLabel" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5 mt-0.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Connecting...
+                </p>
+            </div>
+            <div class="text-right">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Logged Today</span>
+                <p id="totalTodayBadge" class="text-lg font-bold tabular-nums text-slate-900 dark:text-white leading-tight">0</p>
+            </div>
+        </div>
+
+        <!-- Loading Skeleton -->
+        <div id="loadingState" class="space-y-3.5">
+            <div class="h-24 bg-white dark:bg-[#1C1C1E] rounded-3xl animate-pulse shadow-ios dark:shadow-ios-dark"></div>
+            <div class="h-24 bg-white dark:bg-[#1C1C1E] rounded-3xl animate-pulse shadow-ios dark:shadow-ios-dark opacity-70"></div>
+        </div>
+
+        <!-- Empty State (if user deletes all categories) -->
+        <div id="emptyState" class="hidden text-center py-16 px-6 bg-white dark:bg-[#1C1C1E] rounded-3xl shadow-ios dark:shadow-ios-dark">
+            <div class="text-5xl mb-3">📊</div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">No categories yet</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-5">Start tracking your yearly habits, cups of tea, books read, or workouts.</p>
+            <button id="emptyAddBtn" class="px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm active:scale-95 transition">
+                + Add Your First Category
+            </button>
+        </div>
+
+        <!-- Category Cards List -->
+        <div id="categoriesList" class="space-y-3.5 hidden"></div>
+    </main>
+
+    <!-- Floating "+ Add Category" Button -->
+    <div class="fixed bottom-0 inset-x-0 z-20 pointer-events-none pb-safe">
+        <div class="max-w-lg mx-auto px-4 flex justify-center">
+            <button id="openAddModalBtn" class="pointer-events-auto flex items-center gap-2 px-6 py-3.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-base shadow-xl shadow-slate-900/20 dark:shadow-black/50 active:scale-95 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                Add Category
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: Add / Edit Category                              -->
+    <!-- ========================================================= -->
+    <div id="categoryFormModal" class="fixed inset-0 z-50 hidden">
+        <div id="categoryFormBackdrop" class="absolute inset-0 bg-black/40 dark:bg-black/70 backdrop-blur-sm transition-opacity"></div>
+        <div class="absolute inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center p-0 sm:p-4 pointer-events-none">
+            <div class="pointer-events-auto w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-t-3xl sm:rounded-3xl p-6 pb-safe shadow-2xl animate-sheet">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 id="formModalTitle" class="text-xl font-bold text-slate-900 dark:text-white">New Category</h2>
+                    <button id="closeFormModalBtn" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 active:scale-90 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form id="categoryForm" class="space-y-5">
+                    <input type="hidden" id="editCategoryId" value="">
+
+                    <!-- Name Input -->
+                    <div>
+                        <label for="categoryNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Category Name</label>
+                        <input id="categoryNameInput" type="text" required maxlength="40" placeholder="e.g., Cups of Tea, Workouts, Books..."
+                            class="w-full px-4 py-3.5 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                    </div>
+
+                    <!-- Emoji Picker -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="categoryEmojiInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Icon (Emoji)</label>
+                            <span class="text-xs text-slate-400">Tap one or type your own</span>
+                        </div>
+                        <div class="flex items-center gap-3 mb-2.5">
+                            <input id="categoryEmojiInput" type="text" required maxlength="4" value="🍵"
+                                class="w-16 h-14 text-center text-3xl rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <div id="emojiPresets" class="flex-1 flex flex-wrap gap-1.5">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Accent Color Picker -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Accent Color</label>
+                        <div id="colorPresets" class="grid grid-cols-8 gap-2">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="saveCategoryBtn" class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-lg shadow-blue-600/25 active:scale-[0.98] transition">
+                        Save Category
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: Category Detail Drawer (Stats, Chart, History)   -->
+    <!-- ========================================================= -->
+    <div id="detailModal" class="fixed inset-0 z-40 hidden">
+        <div id="detailBackdrop" class="absolute inset-0 bg-black/40 dark:bg-black/70 backdrop-blur-sm transition-opacity"></div>
+        <div class="absolute inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center p-0 sm:p-4 pointer-events-none">
+            <div class="pointer-events-auto w-full max-w-lg max-h-[90vh] flex flex-col bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-sheet">
+                
+                <!-- Drawer Header -->
+                <div class="px-5 pt-5 pb-4 bg-white dark:bg-[#1C1C1E] border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div id="detailEmojiBadge" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">🍵</div>
+                        <div class="min-w-0">
+                            <h2 id="detailTitle" class="text-xl font-bold text-slate-900 dark:text-white truncate">Cups of Tea</h2>
+                            <p id="detailYearSubtitle" class="text-xs font-semibold text-slate-500 dark:text-slate-400">2026 Statistics</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button id="detailEditBtn" aria-label="Edit Category" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold active:scale-95 transition">
+                            Edit
+                        </button>
+                        <button id="closeDetailBtn" aria-label="Close" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 active:scale-90 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scrollable Drawer Body -->
+                <div class="p-5 overflow-y-auto space-y-5 pb-safe">
+                    <!-- 4 Key Metric Tiles -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-white dark:bg-[#2C2C2E] p-3.5 rounded-2xl shadow-sm">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">This Year</p>
+                            <p id="statYearTotal" class="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-0.5">0</p>
+                        </div>
+                        <div class="bg-white dark:bg-[#2C2C2E] p-3.5 rounded-2xl shadow-sm">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">This Month</p>
+                            <p id="statMonthTotal" class="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-0.5">0</p>
+                        </div>
+                        <div class="bg-white dark:bg-[#2C2C2E] p-3.5 rounded-2xl shadow-sm">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Today</p>
+                            <p id="statTodayTotal" class="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-0.5">0</p>
+                        </div>
+                        <div class="bg-white dark:bg-[#2C2C2E] p-3.5 rounded-2xl shadow-sm">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Daily Avg</p>
+                            <p id="statDailyAvg" class="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white mt-0.5">0.0</p>
+                        </div>
+                    </div>
+
+                    <!-- 12-Month Bar Chart -->
+                    <div class="bg-white dark:bg-[#2C2C2E] p-4 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly Breakdown</h3>
+                            <span id="chartPeakLabel" class="text-xs font-semibold text-slate-400"></span>
+                        </div>
+                        <div id="monthlyChart" class="grid grid-cols-12 gap-1.5 items-end h-32 pt-4">
+                            <!-- 12 bars populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Recent Log -->
+                    <div class="bg-white dark:bg-[#2C2C2E] p-4 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recent Entries</h3>
+                            <span id="recentCountLabel" class="text-xs font-medium text-slate-400"></span>
+                        </div>
+                        <div id="recentLogList" class="divide-y divide-slate-100 dark:divide-slate-700/60 max-h-56 overflow-y-auto">
+                            <!-- Log items populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone: Delete Category -->
+                    <div class="pt-1">
+                        <button id="detailDeleteBtn" class="w-full py-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-semibold text-sm active:scale-[0.98] transition">
+                            Delete Category
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: Custom Delete Confirmation                       -->
+    <!-- ========================================================= -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div id="confirmBackdrop" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-xs bg-white dark:bg-[#2C2C2E] rounded-3xl p-6 text-center shadow-2xl">
+            <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 dark:text-white">Delete Category?</h3>
+            <p id="confirmMessage" class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 mb-6">This will permanently remove all logged timestamps for this category.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="confirmCancelBtn" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm active:scale-95 transition">Cancel</button>
+                <button id="confirmOkBtn" class="py-3 rounded-2xl bg-rose-600 text-white font-semibold text-sm active:scale-95 transition">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div id="toastContent" class="px-4 py-2.5 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-semibold shadow-lg backdrop-blur-md">
+            Saved
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION LOGIC + FIREBASE PERSISTENCE                  -->
+    <!-- ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---------------------------------------------------------
+        // 1. CONFIGURATION & COLOR PALETTE
+        // ---------------------------------------------------------
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        const COLOR_THEMES = {
+            emerald: { bg: 'bg-emerald-500', soft: 'bg-emerald-100 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', ring: 'ring-emerald-500', btn: 'bg-emerald-500 hover:bg-emerald-600 text-white' },
+            blue:    { bg: 'bg-blue-500',    soft: 'bg-blue-100 dark:bg-blue-500/20',       text: 'text-blue-600 dark:text-blue-400',       ring: 'ring-blue-500',    btn: 'bg-blue-500 hover:bg-blue-600 text-white' },
+            amber:   { bg: 'bg-amber-500',   soft: 'bg-amber-100 dark:bg-amber-500/20',     text: 'text-amber-600 dark:text-amber-400',     ring: 'ring-amber-500',   btn: 'bg-amber-500 hover:bg-amber-600 text-white' },
+            rose:    { bg: 'bg-rose-500',    soft: 'bg-rose-100 dark:bg-rose-500/20',       text: 'text-rose-600 dark:text-rose-400',       ring: 'ring-rose-500',    btn: 'bg-rose-500 hover:bg-rose-600 text-white' },
+            purple:  { bg: 'bg-purple-500',  soft: 'bg-purple-100 dark:bg-purple-500/20',   text: 'text-purple-600 dark:text-purple-400',   ring: 'ring-purple-500',  btn: 'bg-purple-500 hover:bg-purple-600 text-white' },
+            indigo:  { bg: 'bg-indigo-500',  soft: 'bg-indigo-100 dark:bg-indigo-500/20',   text: 'text-indigo-600 dark:text-indigo-400',   ring: 'ring-indigo-500',  btn: 'bg-indigo-500 hover:bg-indigo-600 text-white' },
+            teal:    { bg: 'bg-teal-500',    soft: 'bg-teal-100 dark:bg-teal-500/20',       text: 'text-teal-600 dark:text-teal-400',       ring: 'ring-teal-500',    btn: 'bg-teal-500 hover:bg-teal-600 text-white' },
+            orange:  { bg: 'bg-orange-500',  soft: 'bg-orange-100 dark:bg-orange-500/20',   text: 'text-orange-600 dark:text-orange-400',   ring: 'ring-orange-500',  btn: 'bg-orange-500 hover:bg-orange-600 text-white' },
+        };
+
+        const EMOJI_PRESETS = ['🍵', '☕', '💧', '🏃', '📚', '🧘', '🥗', '🎬', '🎸', '✈️', '💤', '💪'];
+        const MONTHS_SHORT = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+
+        // ---------------------------------------------------------
+        // 2. APPLICATION STATE
+        // ---------------------------------------------------------
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeCategories = null;
+
+        let categories = []; // Array of { id, name, emoji, color, timestamps: [], createdAt }
+        let selectedYear = new Date().getFullYear();
+        let activeDetailCategoryId = null;
+        let selectedFormColor = 'emerald';
+        let hasSeededDefault = false;
+        let isInitialLoad = true;
+        let confirmCallback = null;
+
+        // ---------------------------------------------------------
+        // 3. DOM REFERENCES
+        // ---------------------------------------------------------
+        const els = {
+            currentYearLabel: document.getElementById('currentYearLabel'),
+            prevYearBtn: document.getElementById('prevYearBtn'),
+            nextYearBtn: document.getElementById('nextYearBtn'),
+            themeToggleBtn: document.getElementById('themeToggleBtn'),
+            sunIcon: document.getElementById('sunIcon'),
+            moonIcon: document.getElementById('moonIcon'),
+            exportJsonBtn: document.getElementById('exportJsonBtn'),
+            todayDateLabel: document.getElementById('todayDateLabel'),
+            syncStatusLabel: document.getElementById('syncStatusLabel'),
+            totalTodayBadge: document.getElementById('totalTodayBadge'),
+            loadingState: document.getElementById('loadingState'),
+            emptyState: document.getElementById('emptyState'),
+            emptyAddBtn: document.getElementById('emptyAddBtn'),
+            categoriesList: document.getElementById('categoriesList'),
+            openAddModalBtn: document.getElementById('openAddModalBtn'),
+
+            // Form Modal
+            categoryFormModal: document.getElementById('categoryFormModal'),
+            categoryFormBackdrop: document.getElementById('categoryFormBackdrop'),
+            closeFormModalBtn: document.getElementById('closeFormModalBtn'),
+            formModalTitle: document.getElementById('formModalTitle'),
+            categoryForm: document.getElementById('categoryForm'),
+            editCategoryId: document.getElementById('editCategoryId'),
+            categoryNameInput: document.getElementById('categoryNameInput'),
+            categoryEmojiInput: document.getElementById('categoryEmojiInput'),
+            emojiPresets: document.getElementById('emojiPresets'),
+            colorPresets: document.getElementById('colorPresets'),
+
+            // Detail Modal
+            detailModal: document.getElementById('detailModal'),
+            detailBackdrop: document.getElementById('detailBackdrop'),
+            closeDetailBtn: document.getElementById('closeDetailBtn'),
+            detailEmojiBadge: document.getElementById('detailEmojiBadge'),
+            detailTitle: document.getElementById('detailTitle'),
+            detailYearSubtitle: document.getElementById('detailYearSubtitle'),
+            detailEditBtn: document.getElementById('detailEditBtn'),
+            detailDeleteBtn: document.getElementById('detailDeleteBtn'),
+            statYearTotal: document.getElementById('statYearTotal'),
+            statMonthTotal: document.getElementById('statMonthTotal'),
+            statTodayTotal: document.getElementById('statTodayTotal'),
+            statDailyAvg: document.getElementById('statDailyAvg'),
+            chartPeakLabel: document.getElementById('chartPeakLabel'),
+            monthlyChart: document.getElementById('monthlyChart'),
+            recentCountLabel: document.getElementById('recentCountLabel'),
+            recentLogList: document.getElementById('recentLogList'),
+
+            // Confirm Modal
+            confirmModal: document.getElementById('confirmModal'),
+            confirmBackdrop: document.getElementById('confirmBackdrop'),
+            confirmTitle: document.getElementById('confirmTitle'),
+            confirmMessage: document.getElementById('confirmMessage'),
+            confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+            confirmOkBtn: document.getElementById('confirmOkBtn'),
+
+            // Toast
+            toast: document.getElementById('toast'),
+            toastContent: document.getElementById('toastContent'),
+        };
+
+        // ---------------------------------------------------------
+        // 4. DATE & HELPER UTILITIES
+        // ---------------------------------------------------------
+        function formatTodayHeader() {
+            return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+        }
+
+        function isSameDay(dateA, dateB) {
+            return dateA.getFullYear() === dateB.getFullYear() &&
+                   dateA.getMonth() === dateB.getMonth() &&
+                   dateA.getDate() === dateB.getDate();
+        }
+
+        function getTimestampsForYear(timestamps, year) {
+            if (!Array.isArray(timestamps)) return [];
+            return timestamps.filter(ts => new Date(ts).getFullYear() === year);
+        }
+
+        function getTodayCount(timestamps) {
+            if (!Array.isArray(timestamps)) return 0;
+            const now = new Date();
+            return timestamps.filter(ts => isSameDay(new Date(ts), now)).length;
+        }
+
+        function getDaysElapsedInYear(year) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            if (year < currentYear) {
+                const isLeap = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+                return isLeap ? 366 : 365;
+            }
+            if (year > currentYear) return 1;
+            const start = new Date(year, 0, 1);
+            const diff = Math.floor((now - start) / (1000 * 60 * 60 * 24)) + 1;
+            return Math.max(1, diff);
+        }
+
+        function formatLogTimestamp(isoString) {
+            const date = new Date(isoString);
+            const now = new Date();
+            const yesterday = new Date();
+            yesterday.setDate(now.getDate() - 1);
+
+            const timeStr = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+            if (isSameDay(date, now)) return `Today, ${timeStr}`;
+            if (isSameDay(date, yesterday)) return `Yesterday, ${timeStr}`;
+            const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            return `${dateStr}, ${timeStr}`;
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            els.toastContent.textContent = message;
+            els.toast.classList.remove('opacity-0', '-translate-y-2');
+            els.toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                els.toast.classList.add('opacity-0', '-translate-y-2');
+                els.toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        // ---------------------------------------------------------
+        // 5. THEME MANAGEMENT (System default + manual toggle)
+        // ---------------------------------------------------------
+        function initTheme() {
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyTheme(prefersDark);
+        }
+
+        function applyTheme(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            els.sunIcon.classList.toggle('hidden', !isDark);
+            els.moonIcon.classList.toggle('hidden', isDark);
+        }
+
+        els.themeToggleBtn.addEventListener('click', () => {
+            const isDark = !document.documentElement.classList.contains('dark');
+            applyTheme(isDark);
+        });
+
+        // ---------------------------------------------------------
+        // 6. FIREBASE INITIALIZATION & CRUD OPERATIONS
+        // ---------------------------------------------------------
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                setSyncStatus('Offline Mode (No Cloud Config)', false);
+                els.loadingState.classList.add('hidden');
+                // Seed starter in memory if no Firebase config is present
+                categories = [{
+                    id: 'local-tea',
+                    name: 'Cups of Tea',
+                    emoji: '🍵',
+                    color: 'emerald',
+                    timestamps: [],
+                    createdAt: Date.now()
+                }];
+                renderCategories();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Authenticate BEFORE any Firestore queries (Rule 3)
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        setSyncStatus('Synced to Cloud', true);
+                        subscribeToCategories(user.uid);
+                    } else {
+                        setSyncStatus('Disconnected', false);
+                    }
+                });
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                setSyncStatus('Sync Error', false);
+                els.loadingState.classList.add('hidden');
+                showToast('Could not connect to cloud storage');
+            }
+        }
+
+        function setSyncStatus(text, isOnline) {
+            els.syncStatusLabel.innerHTML = `
+                <span class="w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                ${text}
+            `;
+            els.syncStatusLabel.className = `text-xs font-medium flex items-center gap-1.5 mt-0.5 ${isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`;
+        }
+
+        function getCategoriesCollectionRef(uid) {
+            // Strict private user path (Rule 1)
+            return collection(db, 'artifacts', appId, 'users', uid, 'categories');
+        }
+
+        function subscribeToCategories(uid) {
+            if (unsubscribeCategories) unsubscribeCategories();
+            const colRef = getCategoriesCollectionRef(uid);
+
+            unsubscribeCategories = onSnapshot(colRef, async (snapshot) => {
+                const loaded = [];
+                snapshot.forEach((docSnap) => {
+                    loaded.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Sort in JS memory by createdAt ascending (Rule 2: no complex Firestore queries)
+                loaded.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+                // Seed default "Cups of Tea" starter if brand new user with 0 categories
+                if (isInitialLoad && loaded.length === 0 && !hasSeededDefault) {
+                    hasSeededDefault = true;
+                    isInitialLoad = false;
+                    await createCategory({
+                        name: 'Cups of Tea',
+                        emoji: '🍵',
+                        color: 'emerald'
+                    });
+                    return;
+                }
+
+                isInitialLoad = false;
+                categories = loaded;
+                els.loadingState.classList.add('hidden');
+                renderCategories();
+
+                // Refresh detail drawer if currently open
+                if (activeDetailCategoryId) {
+                    const stillExists = categories.find(c => c.id === activeDetailCategoryId);
+                    if (stillExists) {
+                        renderDetailModal(stillExists);
+                    } else {
+                        closeDetailModal();
+                    }
+                }
+            }, (error) => {
+                console.error('Firestore listener error:', error);
+                setSyncStatus('Sync Error', false);
+                els.loadingState.classList.add('hidden');
+                showToast('Error syncing categories');
+            });
+        }
+
+        async function createCategory({ name, emoji, color }) {
+            const newDoc = {
+                name: name.trim(),
+                emoji: emoji.trim() || '📊',
+                color: color || 'emerald',
+                timestamps: [],
+                createdAt: Date.now()
+            };
+
+            if (!db || !currentUser) {
+                categories.push({ id: 'local-' + Date.now(), ...newDoc });
+                renderCategories();
+                return;
+            }
+
+            try {
+                await addDoc(getCategoriesCollectionRef(currentUser.uid), newDoc);
+            } catch (err) {
+                console.error('Error creating category:', err);
+                showToast('Failed to save category');
+            }
+        }
+
+        async function updateCategoryData(categoryId, updates) {
+            if (!db || !currentUser) {
+                const idx = categories.findIndex(c => c.id === categoryId);
+                if (idx !== -1) {
+                    categories[idx] = { ...categories[idx], ...updates };
+                    renderCategories();
+                    if (activeDetailCategoryId === categoryId) renderDetailModal(categories[idx]);
+                }
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'categories', categoryId);
+                await updateDoc(docRef, updates);
+            } catch (err) {
+                console.error('Error updating category:', err);
+                showToast('Failed to update');
+            }
+        }
+
+        async function deleteCategoryById(categoryId) {
+            if (!db || !currentUser) {
+                categories = categories.filter(c => c.id !== categoryId);
+                renderCategories();
+                closeDetailModal();
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'categories', categoryId);
+                await deleteDoc(docRef);
+                closeDetailModal();
+                showToast('Category deleted');
+            } catch (err) {
+                console.error('Error deleting category:', err);
+                showToast('Failed to delete category');
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 7. INCREMENT & DECREMENT ACTIONS
+        // ---------------------------------------------------------
+        async function incrementCategory(categoryId, countEl) {
+            const cat = categories.find(c => c.id === categoryId);
+            if (!cat) return;
+
+            // Visual pop feedback
+            if (countEl) {
+                countEl.classList.remove('animate-pop');
+                void countEl.offsetWidth;
+                countEl.classList.add('animate-pop');
+            }
+
+            const now = new Date();
+            const updatedTimestamps = [...(cat.timestamps || []), now.toISOString()];
+
+            // If user is viewing a different year, notify them it was logged to current year
+            if (selectedYear !== now.getFullYear()) {
+                showToast(`Logged to ${now.getFullYear()}`);
+            }
+
+            await updateCategoryData(categoryId, { timestamps: updatedTimestamps });
+        }
+
+        async function decrementCategory(categoryId, countEl) {
+            const cat = categories.find(c => c.id === categoryId);
+            if (!cat || !cat.timestamps || cat.timestamps.length === 0) return;
+
+            // Find the most recent timestamp within the currently selected year
+            const timestamps = [...cat.timestamps];
+            let indexToRemove = -1;
+            for (let i = timestamps.length - 1; i >= 0; i--) {
+                if (new Date(timestamps[i]).getFullYear() === selectedYear) {
+                    indexToRemove = i;
+                    break;
+                }
+            }
+
+            if (indexToRemove === -1) {
+                showToast(`No entries in ${selectedYear} to remove`);
+                return;
+            }
+
+            if (countEl) {
+                countEl.classList.remove('animate-pop');
+                void countEl.offsetWidth;
+                countEl.classList.add('animate-pop');
+            }
+
+            timestamps.splice(indexToRemove, 1);
+            await updateCategoryData(categoryId, { timestamps });
+        }
+
+        async function deleteSingleTimestamp(categoryId, isoString) {
+            const cat = categories.find(c => c.id === categoryId);
+            if (!cat || !cat.timestamps) return;
+
+            const timestamps = [...cat.timestamps];
+            const idx = timestamps.lastIndexOf(isoString);
+            if (idx === -1) return;
+
+            timestamps.splice(idx, 1);
+            await updateCategoryData(categoryId, { timestamps });
+            showToast('Entry removed');
+        }
+
+        // ---------------------------------------------------------
+        // 8. RENDER CATEGORY CARDS
+        // ---------------------------------------------------------
+        function renderCategories() {
+            els.currentYearLabel.textContent = selectedYear;
+
+            // Calculate total logged today across all categories
+            const totalToday = categories.reduce((sum, cat) => sum + getTodayCount(cat.timestamps), 0);
+            els.totalTodayBadge.textContent = totalToday;
+
+            if (categories.length === 0) {
+                els.categoriesList.classList.add('hidden');
+                els.emptyState.classList.remove('hidden');
+                return;
+            }
+
+            els.emptyState.classList.add('hidden');
+            els.categoriesList.classList.remove('hidden');
+            els.categoriesList.innerHTML = '';
+
+            categories.forEach((cat) => {
+                const theme = COLOR_THEMES[cat.color] || COLOR_THEMES.emerald;
+                const yearCount = getTimestampsForYear(cat.timestamps, selectedYear).length;
+                const todayCount = getTodayCount(cat.timestamps);
+
+                const card = document.createElement('div');
+                card.className = 'group bg-white dark:bg-[#1C1C1E] rounded-3xl p-4 shadow-ios dark:shadow-ios-dark border border-slate-200/50 dark:border-slate-800/80 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-all duration-150';
+                card.setAttribute('role', 'button');
+                card.setAttribute('tabindex', '0');
+
+                card.innerHTML = `
+                    <!-- Left: Icon, Name & Stats (Tapping opens detail drawer) -->
+                    <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div class="w-13 h-13 w-[52px] h-[52px] rounded-2xl ${theme.soft} flex items-center justify-center text-2xl shrink-0">
+                            ${escapeHtml(cat.emoji)}
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white truncate leading-snug">${escapeHtml(cat.name)}</h3>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span class="count-display text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white leading-none">${yearCount}</span>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${todayCount > 0 ? theme.soft + ' ' + theme.text : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">
+                                    Today: ${todayCount}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Large Thumb-Friendly - / + Controls (48x48px) -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" aria-label="Decrease ${escapeHtml(cat.name)}"
+                            class="dec-btn w-12 h-12 rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-90 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
+                        </button>
+                        <button type="button" aria-label="Increase ${escapeHtml(cat.name)}"
+                            class="inc-btn w-12 h-12 rounded-2xl ${theme.btn} shadow-md flex items-center justify-center active:scale-90 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        </button>
+                    </div>
+                `;
+
+                const countEl = card.querySelector('.count-display');
+                const decBtn = card.querySelector('.dec-btn');
+                const incBtn = card.querySelector('.inc-btn');
+
+                decBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    decrementCategory(cat.id, countEl);
+                });
+
+                incBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    incrementCategory(cat.id, countEl);
+                });
+
+                card.addEventListener('click', () => openDetailModal(cat.id));
+
+                els.categoriesList.appendChild(card);
+            });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ---------------------------------------------------------
+        // 9. DETAIL DRAWER (STATS, 12-MONTH CHART, RECENT LOG)
+        // ---------------------------------------------------------
+        function openDetailModal(categoryId) {
+            const cat = categories.find(c => c.id === categoryId);
+            if (!cat) return;
+            activeDetailCategoryId = categoryId;
+            renderDetailModal(cat);
+            els.detailModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetailModal() {
+            activeDetailCategoryId = null;
+            els.detailModal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function renderDetailModal(cat) {
+            const theme = COLOR_THEMES[cat.color] || COLOR_THEMES.emerald;
+            const yearTimestamps = getTimestampsForYear(cat.timestamps, selectedYear);
+            const now = new Date();
+
+            // Header
+            els.detailEmojiBadge.className = `w-12 h-12 rounded-2xl ${theme.soft} flex items-center justify-center text-2xl shrink-0`;
+            els.detailEmojiBadge.textContent = cat.emoji;
+            els.detailTitle.textContent = cat.name;
+            els.detailYearSubtitle.textContent = `${selectedYear} Statistics`;
+
+            // Stat Tiles
+            const yearTotal = yearTimestamps.length;
+            const currentMonthIdx = now.getMonth();
+            const monthTotal = yearTimestamps.filter(ts => new Date(ts).getMonth() === currentMonthIdx).length;
+            const todayTotal = getTodayCount(cat.timestamps);
+            const daysElapsed = getDaysElapsedInYear(selectedYear);
+            const dailyAvg = (yearTotal / daysElapsed).toFixed(1);
+
+            els.statYearTotal.textContent = yearTotal;
+            els.statMonthTotal.textContent = monthTotal;
+            els.statTodayTotal.textContent = todayTotal;
+            els.statDailyAvg.textContent = dailyAvg;
+
+            // 12-Month Bar Chart
+            const monthCounts = new Array(12).fill(0);
+            yearTimestamps.forEach(ts => {
+                const m = new Date(ts).getMonth();
+                monthCounts[m]++;
+            });
+            const maxMonth = Math.max(...monthCounts, 1);
+            els.chartPeakLabel.textContent = yearTotal > 0 ? `Peak: ${Math.max(...monthCounts)}` : 'No data yet';
+
+            els.monthlyChart.innerHTML = monthCounts.map((count, idx) => {
+                const heightPct = count > 0 ? Math.max(10, Math.round((count / maxMonth) * 100)) : 4;
+                const isCurrentMonth = selectedYear === now.getFullYear() && idx === currentMonthIdx;
+                return `
+                    <div class="flex flex-col items-center h-full justify-end gap-1.5">
+                        <span class="text-[10px] font-bold tabular-nums ${count > 0 ? 'text-slate-600 dark:text-slate-300' : 'text-transparent'}">${count}</span>
+                        <div class="w-full flex-1 flex items-end">
+                            <div class="w-full rounded-t-md transition-all duration-300 ${count > 0 ? theme.bg : 'bg-slate-200 dark:bg-slate-700'}" style="height: ${heightPct}%"></div>
+                        </div>
+                        <span class="text-[10px] font-bold ${isCurrentMonth ? theme.text : 'text-slate-400'}">${MONTHS_SHORT[idx]}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Recent Log (newest first, up to 30 entries)
+            const sortedDesc = [...yearTimestamps].sort((a, b) => new Date(b) - new Date(a));
+            els.recentCountLabel.textContent = `${sortedDesc.length} total`;
+
+            if (sortedDesc.length === 0) {
+                els.recentLogList.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">No entries logged in ${selectedYear} yet.</p>`;
+            } else {
+                els.recentLogList.innerHTML = '';
+                sortedDesc.slice(0, 30).forEach((iso) => {
+                    const row = document.createElement('div');
+                    row.className = 'py-2.5 flex items-center justify-between gap-2';
+                    row.innerHTML = `
+                        <span class="text-sm font-medium text-slate-700 dark:text-slate-200">${formatLogTimestamp(iso)}</span>
+                        <button type="button" aria-label="Remove entry" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 active:scale-90 transition">
+                            Undo
+                        </button>
+                    `;
+                    row.querySelector('button').addEventListener('click', () => deleteSingleTimestamp(cat.id, iso));
+                    els.recentLogList.appendChild(row);
+                });
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 10. ADD / EDIT CATEGORY MODAL
+        // ---------------------------------------------------------
+        function initFormPresets() {
+            // Emoji presets
+            els.emojiPresets.innerHTML = '';
+            EMOJI_PRESETS.forEach((em) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = em;
+                btn.className = 'w-9 h-9 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-lg active:scale-90 transition';
+                btn.addEventListener('click', () => {
+                    els.categoryEmojiInput.value = em;
+                });
+                els.emojiPresets.appendChild(btn);
+            });
+
+            // Color presets
+            renderColorPresets();
+        }
+
+        function renderColorPresets() {
+            els.colorPresets.innerHTML = '';
+            Object.entries(COLOR_THEMES).forEach(([key, theme]) => {
+                const isSelected = selectedFormColor === key;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('aria-label', key);
+                btn.className = `w-9 h-9 rounded-full ${theme.bg} mx-auto flex items-center justify-center transition active:scale-90 ${isSelected ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-[#1C1C1E]' : ''}`;
+                if (isSelected) {
+                    btn.innerHTML = `<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+                }
+                btn.addEventListener('click', () => {
+                    selectedFormColor = key;
+                    renderColorPresets();
+                });
+                els.colorPresets.appendChild(btn);
+            });
+        }
+
+        function openFormModal(editCat = null) {
+            if (editCat) {
+                els.formModalTitle.textContent = 'Edit Category';
+                els.editCategoryId.value = editCat.id;
+                els.categoryNameInput.value = editCat.name;
+                els.categoryEmojiInput.value = editCat.emoji;
+                selectedFormColor = editCat.color || 'emerald';
+            } else {
+                els.formModalTitle.textContent = 'New Category';
+                els.editCategoryId.value = '';
+                els.categoryNameInput.value = '';
+                els.categoryEmojiInput.value = '🍵';
+                selectedFormColor = 'emerald';
+            }
+            renderColorPresets();
+            els.categoryFormModal.classList.remove('hidden');
+            setTimeout(() => els.categoryNameInput.focus(), 100);
+        }
+
+        function closeFormModal() {
+            els.categoryFormModal.classList.add('hidden');
+        }
+
+        els.categoryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = els.editCategoryId.value;
+            const name = els.categoryNameInput.value.trim();
+            const emoji = els.categoryEmojiInput.value.trim() || '📊';
+
+            if (!name) return;
+
+            if (id) {
+                await updateCategoryData(id, { name, emoji, color: selectedFormColor });
+                showToast('Category updated');
+            } else {
+                await createCategory({ name, emoji, color: selectedFormColor });
+                showToast('Category added');
+            }
+            closeFormModal();
+        });
+
+        // ---------------------------------------------------------
+        // 11. CUSTOM CONFIRMATION MODAL
+        // ---------------------------------------------------------
+        function openConfirmModal(title, message, onConfirm) {
+            els.confirmTitle.textContent = title;
+            els.confirmMessage.textContent = message;
+            confirmCallback = onConfirm;
+            els.confirmModal.classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            els.confirmModal.classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        els.confirmOkBtn.addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+        els.confirmCancelBtn.addEventListener('click', closeConfirmModal);
+        els.confirmBackdrop.addEventListener('click', closeConfirmModal);
+
+        // ---------------------------------------------------------
+        // 12. EXPORT JSON BACKUP
+        // ---------------------------------------------------------
+        els.exportJsonBtn.addEventListener('click', () => {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                app: 'Yearly Stat Tracker',
+                categories: categories.map(({ id, name, emoji, color, timestamps }) => ({
+                    id, name, emoji, color, timestamps: timestamps || []
+                }))
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `yearly-stats-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON downloaded');
+        });
+
+        // ---------------------------------------------------------
+        // 13. EVENT LISTENERS & STARTUP
+        // ---------------------------------------------------------
+        els.prevYearBtn.addEventListener('click', () => {
+            selectedYear--;
+            renderCategories();
+        });
+
+        els.nextYearBtn.addEventListener('click', () => {
+            selectedYear++;
+            renderCategories();
+        });
+
+        els.openAddModalBtn.addEventListener('click', () => openFormModal());
+        els.emptyAddBtn.addEventListener('click', () => openFormModal());
+        els.closeFormModalBtn.addEventListener('click', closeFormModal);
+        els.categoryFormBackdrop.addEventListener('click', closeFormModal);
+
+        els.closeDetailBtn.addEventListener('click', closeDetailModal);
+        els.detailBackdrop.addEventListener('click', closeDetailModal);
+
+        els.detailEditBtn.addEventListener('click', () => {
+            const cat = categories.find(c => c.id === activeDetailCategoryId);
+            if (cat) openFormModal(cat);
+        });
+
+        els.detailDeleteBtn.addEventListener('click', () => {
+            const cat = categories.find(c => c.id === activeDetailCategoryId);
+            if (!cat) return;
+            openConfirmModal(
+                `Delete "${cat.name}"?`,
+                'All timestamps and yearly stats for this category will be permanently removed.',
+                () => deleteCategoryById(cat.id)
+            );
+        });
+
+        // Boot up
+        els.todayDateLabel.textContent = formatTodayHeader();
+        initTheme();
+        initFormPresets();
+        initFirebase();
+    </script>
+</body>
+</html>
